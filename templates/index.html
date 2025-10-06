@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Calculator — Flask</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="calc">
+    <div class="display">
+      <div class="expr" id="expr">0</div>
+      <div id="result">0</div>
+    </div>
+
+    <div class="buttons">
+      <button class="clear" id="clear">C</button>
+      <button class="op" data-val="%">%</button>
+      <button class="op" data-val="**">^</button>
+      <button class="op" data-val="/">÷</button>
+
+      <button class="num" data-val="7">7</button>
+      <button class="num" data-val="8">8</button>
+      <button class="num" data-val="9">9</button>
+      <button class="op" data-val="*">×</button>
+
+      <button class="num" data-val="4">4</button>
+      <button class="num" data-val="5">5</button>
+      <button class="num" data-val="6">6</button>
+      <button class="op" data-val="-">−</button>
+
+      <button class="num" data-val="1">1</button>
+      <button class="num" data-val="2">2</button>
+      <button class="num" data-val="3">3</button>
+      <button class="op" data-val="+">+</button>
+
+      <button class="num" data-val="0">0</button>
+      <button class="num" data-val=".">.</button>
+      <button class="op" data-val="(">(</button>
+      <button class="equal" id="equals">=</button>
+    </div>
+
+    <div class="footer">Built with Flask — safe local evaluator</div>
+  </div>
+
+<script>
+const exprEl = document.getElementById('expr');
+const resultEl = document.getElementById('result');
+let expression = '';
+function updateDisplay(){exprEl.textContent = expression || '0';}
+document.querySelectorAll('button').forEach(btn =>{
+  btn.addEventListener('click', async () =>{
+    const v = btn.dataset.val;
+    if(btn.id==='clear'){expression='';resultEl.textContent='0';updateDisplay();return;}
+    if(btn.id==='equals'){
+      if(!expression)return;
+      try{
+        const res=await fetch('/calculate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({expr:expression})});
+        const j=await res.json();
+        if(j.ok){resultEl.textContent=j.result;}else{resultEl.textContent='Err';alert(j.error);}
+      }catch(e){alert('Network error');}
+      return;
+    }
+    expression+=v;updateDisplay();
+  });
+});
+window.addEventListener('keydown',e=>{
+  const allowed='0123456789+-*/%.()';
+  if(allowed.includes(e.key)){expression+=e.key;updateDisplay();}
+  if(e.key==='Enter')document.getElementById('equals').click();
+  if(e.key==='Backspace'){expression=expression.slice(0,-1);updateDisplay();}
+});
+</script>
+</body>
+</html>
